@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { Test } from "forge-std/Test.sol";
-import { IdentityRegistry } from "../src/IdentityRegistry.sol";
-import { ERC3643CompliantTokenizedMarketplace } from "../src/ERC3643CompliantTokenizedMarketplace.sol";
+import {Test} from "forge-std/Test.sol";
+import {IdentityRegistry} from "../src/IdentityRegistry.sol";
+import {ERC3643CompliantTokenizedMarketplace} from "../src/ERC3643CompliantTokenizedMarketplace.sol";
 
-contract CrowdfundTest is Test {
+contract IdentityComplianceTest is Test {
     IdentityRegistry registry;
     ERC3643CompliantTokenizedMarketplace market;
 

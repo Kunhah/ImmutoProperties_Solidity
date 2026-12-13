@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { ERC721 } from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import { ReferralSystem } from "./Referral.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ReferralSystem} from "./Referral.sol";
 
 /**
  * @title ERC721Trade
@@ -39,11 +39,11 @@ contract ERC721Trade is ERC721, Ownable, ReferralSystem, ReentrancyGuard {
         address maker;
         address proposedTo; // optional counterparty restriction
         OrderType orderType;
-        uint256[] tokenIds;     // tokenIds involved
-        uint256[] remaining;    // 1 if still available, 0 if filled
-        address paymentToken;   // ERC20 used for payment
-        uint256[] pricePerToken;// per-token price
-        uint256 discount;       // flat discount
+        uint256[] tokenIds; // tokenIds involved
+        uint256[] remaining; // 1 if still available, 0 if filled
+        address paymentToken; // ERC20 used for payment
+        uint256[] pricePerToken; // per-token price
+        uint256 discount; // flat discount
         uint256 discountThreshold; // number of tokens needed for discount
     }
 
@@ -179,6 +179,7 @@ contract ERC721Trade is ERC721, Ownable, ReferralSystem, ReentrancyGuard {
         if (totalBought >= o.discountThreshold && o.discount > 0) {
             require(totalPayment >= o.discount, "Discount exceeds total");
             totalPayment -= o.discount;
+            o.discount = 0; // a flat discount applies once per order
         }
 
         uint256 protocolShare = totalPayment * fee / DIVIDER;

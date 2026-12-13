@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { ERC1155 } from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { AccessControl } from "@openzeppelin/contracts/access/AccessControl.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import { RealStateLib } from "./RealStateLib.sol";
-import { IIdentityRegistry } from "./IIdentityRegistry.sol";
-import { ITransferCompliance } from "./ITransferCompliance.sol";
+import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {RealStateLib} from "./RealStateLib.sol";
+import {IIdentityRegistry} from "./IIdentityRegistry.sol";
+import {ITransferCompliance} from "./ITransferCompliance.sol";
 
 /*
 ERC3643CompliantTokenWithMarketplace.sol
@@ -59,10 +59,7 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
     event OrderReactivated(uint256 indexed id);
     event OrderFilled(uint256 indexed id, address indexed filler, uint256[] amounts, uint256 totalPaid);
 
-    constructor(string memory uri_, address admin, address identityRegistryAddress)
-        ERC1155(uri_)
-        Ownable(admin)
-    {
+    constructor(string memory uri_, address admin, address identityRegistryAddress) ERC1155(uri_) Ownable(admin) {
         require(admin != address(0), "admin=0");
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(MINTER_ROLE, admin);
@@ -117,12 +114,11 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
 
     // ---------------- ERC-3643-like compliance hook ----------------
 
-    function _update(
-        address from,
-        address to,
-        uint256[] memory ids,
-        uint256[] memory values
-    ) internal virtual override {
+    function _update(address from, address to, uint256[] memory ids, uint256[] memory values)
+        internal
+        virtual
+        override
+    {
         if (enforceIdentity && address(registry) != address(0) && from != address(0) && to != address(0)) {
             require(registry.isVerified(from), "ERC3643: sender not verified");
             require(registry.isVerified(to), "ERC3643: recipient not verified");
@@ -135,13 +131,7 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
         super._update(from, to, ids, values);
     }
 
-    function supportsInterface(bytes4 interfaceId)
-        public
-        view
-        virtual
-        override(ERC1155, AccessControl)
-        returns (bool)
-    {
+    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC1155, AccessControl) returns (bool) {
         return super.supportsInterface(interfaceId);
     }
 
@@ -239,7 +229,9 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
 
         if (amounts.length != order.tokenIds.length) revert RealStateLib.InvalidArrayLength();
         if (uint8(order.orderType) <= 1) revert RealStateLib.InvalidOrderType();
-        if (order.proposedTo != address(0) && order.proposedTo != msg.sender) revert RealStateLib.CannotTradeWithSelf();
+        if (order.proposedTo != address(0) && order.proposedTo != msg.sender) {
+            revert RealStateLib.CannotTradeWithSelf();
+        }
         if (msg.sender == order.maker) revert RealStateLib.CannotTradeWithSelf();
 
         if (enforceIdentity && address(registry) != address(0)) {
@@ -266,11 +258,12 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
         if (totalBought >= order.discountThreshold && order.discount > 0) {
             require(totalPayment >= order.discount, "discount too large");
             totalPayment -= order.discount;
+            order.discount = 0; // a flat discount applies once per order
         }
 
         if (order.orderType == RealStateLib.OrderType.SELL_ACTIVE) {
             IERC20(order.paymentToken).safeTransferFrom(msg.sender, order.maker, totalPayment);
-            safeBatchTransferFrom(order.maker, msg.sender, order.tokenIds, amounts, "");
+            _safeBatchTransferFrom(order.maker, msg.sender, order.tokenIds, amounts, "");
         } else {
             IERC20(order.paymentToken).safeTransferFrom(order.maker, msg.sender, totalPayment);
             safeBatchTransferFrom(msg.sender, order.maker, order.tokenIds, amounts, "");
@@ -295,7 +288,11 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
      * @notice Get balance and allowance relevant to an order (helper)
      * For SELL orders returns remaining real_state; for BUY returns payment token balance and allowance of buyer
      */
-    function getBalanceAndAllowance(uint256 orderId) external view returns (uint256[] memory balance, uint256 allowance) {
+    function getBalanceAndAllowance(uint256 orderId)
+        external
+        view
+        returns (uint256[] memory balance, uint256 allowance)
+    {
         require(orderId < orders.length, "invalid order id");
         RealStateLib.Order storage order = orders[orderId];
         if (order.orderType == RealStateLib.OrderType.SELL_ACTIVE) {
@@ -326,7 +323,8 @@ contract ERC3643CompliantTokenizedMarketplace is ERC1155, AccessControl, Ownable
         if (v == 0) return "0";
         uint256 j = v;
         uint256 len;
-        while (j != 0) { len++; j /= 10; }
+        while (j != 0) len++;
+        j /= 10;
         bytes memory bstr = new bytes(len);
         uint256 k = len - 1;
         while (v != 0) {

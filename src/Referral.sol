@@ -6,7 +6,13 @@ pragma solidity ^0.8.28;
  * @dev Extend with real referral logic if needed.
  */
 contract ReferralSystem {
-    function distributeReferralRewards(address /*payer*/, address /*paymentToken*/, uint256 /*amount*/)
+    function distributeReferralRewards(
+        address,
+        /*payer*/
+        address,
+        /*paymentToken*/
+        uint256 /*amount*/
+    )
         internal
         pure
         returns (uint256)

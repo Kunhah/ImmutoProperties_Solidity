@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { ERC1155 } from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
-import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import { ReferralSystem } from "./Referral.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ReferralSystem} from "./Referral.sol";
 
 /**
  * @title ERC1155Trade
  * @notice Two-sided order book for ERC1155 assets with partial fills and discounts.
  * @dev Compatible with ANY ERC1155 token collection.
  */
-contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
+contract ERC1155Trade is ERC1155, Ownable, ReferralSystem, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     /* ============================= ERRORS ============================= */
@@ -41,15 +42,15 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
     /* ============================= STRUCT ============================= */
 
     struct Order {
-        address maker;              // creator of the order
-        address proposedTo;         // who the order is intended for, address(0) for anyone
-        OrderType orderType;        // BUY_ACTIVE, SELL_ACTIVE, or inactive states
-        uint256[] tokenIds;         // token IDs involved in this order
-        uint256[] remaining;        // remaining amounts required or available
-        address paymentToken;       // ERC20 used to settle
-        uint256[] pricePerUnit;     // individual price per tokenId
-        uint256 discount;           // flat discount
-        uint256 discountThreshold;  // amount required to get discount
+        address maker; // creator of the order
+        address proposedTo; // who the order is intended for, address(0) for anyone
+        OrderType orderType; // BUY_ACTIVE, SELL_ACTIVE, or inactive states
+        uint256[] tokenIds; // token IDs involved in this order
+        uint256[] remaining; // remaining amounts required or available
+        address paymentToken; // ERC20 used to settle
+        uint256[] pricePerUnit; // individual price per tokenId
+        uint256 discount; // flat discount
+        uint256 discountThreshold; // amount required to get discount
     }
 
     /* ============================ CONSTANTS ============================ */
@@ -73,8 +74,12 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
 
     /* ============================= CONSTRUCTOR ============================= */
 
-    constructor(string memory uri_, address _receiver) ERC1155(uri_) ReferralSystem() {
+    constructor(string memory uri_, address _receiver) ERC1155(uri_) Ownable(msg.sender) {
         receiver = _receiver;
+    }
+
+    function mint(address to, uint256 id, uint256 amount) external onlyOwner {
+        _mint(to, id, amount, "");
     }
 
     /* ============================= CREATE ORDER ============================= */
@@ -91,14 +96,16 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
     ) external returns (uint256 id) {
         if (tokenIds.length != amounts.length) revert InvalidArrayLength();
         if (tokenIds.length != pricePerUnit.length) revert InvalidArrayLength();
-        if (orderType != OrderType.BUY_ACTIVE && orderType != OrderType.SELL_ACTIVE)
+        if (orderType != OrderType.BUY_ACTIVE && orderType != OrderType.SELL_ACTIVE) {
             revert InvalidOrderType();
+        }
 
         // If SELL order, maker must own the tokens
         if (orderType == OrderType.SELL_ACTIVE) {
             for (uint256 i; i < tokenIds.length; i++) {
-                if (balanceOf(msg.sender, tokenIds[i]) < amounts[i])
+                if (balanceOf(msg.sender, tokenIds[i]) < amounts[i]) {
                     revert NotEnoughRemaining(balanceOf(msg.sender, tokenIds[i]), amounts[i]);
+                }
             }
         }
 
@@ -153,10 +160,7 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
     /**
      * @notice Partial fill allowed. Caller chooses amounts.
      */
-    function fillOrder(uint256 orderId, uint256[] calldata amounts)
-        external
-        nonReentrant
-    {
+    function fillOrder(uint256 orderId, uint256[] calldata amounts) external nonReentrant {
         if (orderId >= orders.length) revert InvalidOrderId();
 
         Order storage o = orders[orderId];
@@ -186,6 +190,7 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
         if (totalBought >= o.discountThreshold) {
             require(totalPayment >= o.discount, "Discount exceeds total");
             totalPayment -= o.discount;
+            o.discount = 0; // a flat discount applies once per order
         }
 
         uint256 protocolShare = totalPayment * fee / DIVIDER;
@@ -237,7 +242,11 @@ contract ERC1155Trade is ERC1155, ReferralSystem, ReentrancyGuard {
      * @notice Get balance and allowance relevant to an order (helper)
      * For SELL orders returns remaining real_state; for BUY returns payment token balance and allowance of buyer
      */
-    function getBalanceAndAllowance(uint256 orderId) external view returns (uint256[] memory balance, uint256 allowance) {
+    function getBalanceAndAllowance(uint256 orderId)
+        external
+        view
+        returns (uint256[] memory balance, uint256 allowance)
+    {
         require(orderId < orders.length, "invalid order id");
         Order storage order = orders[orderId];
         if (order.orderType == OrderType.SELL_ACTIVE) {

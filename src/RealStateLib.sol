@@ -33,14 +33,14 @@ library RealStateLib {
     /* ============================= STRUCTS ============================= */
 
     struct Order {
-        address maker;              // creator of the order
-        address proposedTo;         // optional counterparty restriction
-        OrderType orderType;        // BUY_ACTIVE / SELL_ACTIVE or inactive variants
-        uint256[] tokenIds;         // ERC1155 ids included in the order
-        uint256[] remaining;        // remaining fillable amounts per tokenId
-        address paymentToken;       // ERC20 used for settlement
-        uint256[] pricePerUnit;     // price per unit per tokenId
-        uint256 discount;           // flat discount applied when threshold met
-        uint256 discountThreshold;  // amount required to get discount
+        address maker; // creator of the order
+        address proposedTo; // optional counterparty restriction
+        OrderType orderType; // BUY_ACTIVE / SELL_ACTIVE or inactive variants
+        uint256[] tokenIds; // ERC1155 ids included in the order
+        uint256[] remaining; // remaining fillable amounts per tokenId
+        address paymentToken; // ERC20 used for settlement
+        uint256[] pricePerUnit; // price per unit per tokenId
+        uint256 discount; // flat discount applied when threshold met
+        uint256 discountThreshold; // amount required to get discount
     }
 }

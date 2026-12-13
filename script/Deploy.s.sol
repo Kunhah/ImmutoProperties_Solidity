@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { Script } from "forge-std/Script.sol";
-import { console2 } from "forge-std/console2.sol";
-import { IdentityRegistry } from "../src/IdentityRegistry.sol";
-import { ERC3643CompliantTokenizedMarketplace } from "../src/ERC3643CompliantTokenizedMarketplace.sol";
+import {Script} from "forge-std/Script.sol";
+import {console2} from "forge-std/console2.sol";
+import {IdentityRegistry} from "../src/IdentityRegistry.sol";
+import {ERC3643CompliantTokenizedMarketplace} from "../src/ERC3643CompliantTokenizedMarketplace.sol";
 
 contract Deploy is Script {
     function run() external {

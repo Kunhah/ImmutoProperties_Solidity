@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import { ReferralSystem } from "./Referral.sol";
-import { RealStateLib } from "./RealStateLib.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ReferralSystem} from "./Referral.sol";
+import {RealStateLib} from "./RealStateLib.sol";
 
 /**
  * @title ExternalERC721Trade
@@ -19,16 +19,16 @@ contract ExternalERC721Trade is ReferralSystem, ReentrancyGuard {
     /* ============================= STRUCTS ============================= */
 
     struct Order {
-        address maker;                      // order creator
-        address proposedTo;                 // optional counterparty restriction
-        address tokenContract;              // ERC721 collection
-        address paymentToken;               // ERC20 used for payment
-        RealStateLib.OrderType orderType;   // BUY_ACTIVE / SELL_ACTIVE (+ inactive)
-        uint256[] tokenIds;                 // token IDs in the order
-        uint256[] remaining;                // 1 if still available/unfilled, 0 if filled
-        uint256[] pricePerToken;            // per token id price in payment token
-        uint256 discount;                   // flat discount in payment token
-        uint256 discountThreshold;          // number of tokens required for discount
+        address maker; // order creator
+        address proposedTo; // optional counterparty restriction
+        address tokenContract; // ERC721 collection
+        address paymentToken; // ERC20 used for payment
+        RealStateLib.OrderType orderType; // BUY_ACTIVE / SELL_ACTIVE (+ inactive)
+        uint256[] tokenIds; // token IDs in the order
+        uint256[] remaining; // 1 if still available/unfilled, 0 if filled
+        uint256[] pricePerToken; // per token id price in payment token
+        uint256 discount; // flat discount in payment token
+        uint256 discountThreshold; // number of tokens required for discount
     }
 
     /* ============================= CONSTANTS ============================= */
@@ -43,7 +43,9 @@ contract ExternalERC721Trade is ReferralSystem, ReentrancyGuard {
 
     /* ============================= EVENTS ============================= */
 
-    event OrderCreated(uint256 indexed id, address indexed maker, RealStateLib.OrderType orderType, address tokenContract);
+    event OrderCreated(
+        uint256 indexed id, address indexed maker, RealStateLib.OrderType orderType, address tokenContract
+    );
     event OrderCancelled(uint256 indexed id);
     event OrderReactivated(uint256 indexed id);
     event OrderFilled(uint256 indexed id, address indexed filler, uint256[] amounts, uint256 totalPaid);
@@ -168,6 +170,7 @@ contract ExternalERC721Trade is ReferralSystem, ReentrancyGuard {
         if (totalBought >= o.discountThreshold && o.discount > 0) {
             require(totalPayment >= o.discount, "Discount exceeds total");
             totalPayment -= o.discount;
+            o.discount = 0; // a flat discount applies once per order
         }
 
         uint256 protocolShare = totalPayment * fee / DIVIDER;

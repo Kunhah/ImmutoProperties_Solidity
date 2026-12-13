@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import { ReferralSystem } from "./Referral.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ReferralSystem} from "./Referral.sol";
 
 /**
  * @title ERC20Trade
@@ -88,7 +88,9 @@ contract ERC20Trade is ERC20, Ownable, ReferralSystem, ReentrancyGuard {
         uint256 discount,
         uint256 discountThreshold
     ) external returns (uint256 id) {
-        if (orderType != OrderType.BUY_ACTIVE && orderType != OrderType.SELL_ACTIVE) revert InvalidOrderType();
+        if (orderType != OrderType.BUY_ACTIVE && orderType != OrderType.SELL_ACTIVE) {
+            revert InvalidOrderType();
+        }
         if (amount == 0) revert ZeroAmount();
         if (pricePerUnit == 0) revert ZeroAmount();
 
@@ -156,6 +158,7 @@ contract ERC20Trade is ERC20, Ownable, ReferralSystem, ReentrancyGuard {
         if (amount >= o.discountThreshold && o.discount > 0) {
             require(totalPayment >= o.discount, "Discount exceeds total");
             totalPayment -= o.discount;
+            o.discount = 0; // a flat discount applies once per order
         }
 
         uint256 protocolShare = totalPayment * fee / DIVIDER;
